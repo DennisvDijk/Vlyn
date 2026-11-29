@@ -1,6 +1,6 @@
 # Hard-task measurement: task set and commands
 
-Status: **task set complete, full measurement not run**. A limited live pilot used the first three examples; it is too small to apply the decision rules. `tasks.json` is the deciding set: 20 ordinary tasks and 3 contradicting tasks. The decision rules are in [docs/VALIDATION.md](../../docs/VALIDATION.md).
+Status: **task set complete**. A measurement attempt on 29 Nov 2026 did not score any task: the agent binaries were missing. See [the attempt](../2026-11-hard-measurement/README.md). A limited live pilot used the first three examples; it is too small to apply the decision rules. `tasks.json` is the deciding set: 20 ordinary tasks and 3 contradicting tasks. The decision rules are in [docs/VALIDATION.md](../../docs/VALIDATION.md).
 
 ## Task set
 

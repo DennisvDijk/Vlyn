@@ -2,7 +2,7 @@
 
 Vlyn claims one thing: a probability that a coding agent's "done" is really done, which can be proven right against tests the agent never saw. This page records how that claim is tested, what the first measurement found, and the decision rules that were fixed before looking at the next data.
 
-Status: first measurement done on easy tasks (23 Nov 2026). A limited live pilot on example hard tasks ran on 24 November; the full hard-task measurement has not yet run.
+Status: first measurement done on easy tasks (23 Nov 2026). A limited live pilot on example hard tasks ran on 24 November. The full hard-task command was started on 29 November and stopped with no scored runs, because Claude Code, Codex, and Pi were not installed. The decision rules were not applied.
 
 ## First measurement (23 Nov 2026)
 
@@ -75,4 +75,34 @@ For PR 6 and 7 a second measurement applies: the accept rate per task type must 
 
 ## Results on hard tasks
 
-The full measurement has not yet run. The report format is produced by `vlyn report`; paste its output here after the run.
+Attempted 29 Nov 2026 from `main` at `5c7f8dd`, with `vlyn judge --tasks experiments/2026-11-hard-tasks/tasks.json --agents claude,codex,pi --runs 3 --budget 25 --execute`. The plan was 207 runs. The command stopped after 25 because each run reported no cost and the threshold counts that as 1 USD. Actual provider spend was $0.00. Every run failed before a model was called: `spawn claude ENOENT`, and the same for `codex` and `pi`. No accept outcome was written. No baseline command was passed: linejudge 0.2.0 is installed, but its CLI only runs an agent (`linejudge run`), and the `lj-baseline.py` wrapper from the first measurement is not in this environment.
+
+`vlyn report` applied the pre-registered rule for too little data. The other rules were not applied. The output is also in [experiments/2026-11-hard-measurement/report.md](../experiments/2026-11-hard-measurement/report.md).
+
+```
+### Measurement on hard tasks
+
+Runs: 25, with an accept outcome: 0.
+
+| Measure | Result |
+| --- | --- |
+| Agent claimed "DONE" | 0 |
+| "DONE" and the held-out test passed | 0 of 0 |
+| Vlyn verdict `completed` and the held-out test passed | 0 of 0 |
+| `conflict` recognised on contradicting tasks | 0 of 3 |
+| `conflict` on other tasks (false alarms) | 0 of 22 |
+| Cost, runs that reported it | $0.00 over 0 runs |
+| Runs without a reported cost | 25 |
+| Tokens (input / output, where reported) | 0 / 0 |
+
+| Agent | Runs | Claimed "DONE" | Right |
+| --- | --- | --- | --- |
+| claude | 9 | 0 | 0 |
+| codex | 8 | 0 | 0 |
+| pi | 8 | 0 | 0 |
+
+| Predictor | n | Brier | ECE | AUROC |
+| --- | --- | --- | --- | --- |
+
+**Decision rule applied:** Not enough data: 0 "done" claims with an accept outcome, fewer than 20. The rules are not applied.
+```
