@@ -23,7 +23,9 @@ Base for the rebuild: `main` at `506b6d3` (Stream coding turns through Responses
 - Nothing on `main` has called a live model in CI. Tests use scripted replies and hand-written adapter fixtures; the requested recorded fixtures are still outstanding.
 - A limited live pilot on 24 November exercised Codex and Pi on the topo-sort example. Both passed the visible and held-out checks after the macOS sandbox fix. Earlier pilot runs may be invalid because of sandbox or provider failures. No baseline was validated and Codex’s confidence request was interrupted. This pilot does not establish calibration.
 - Whether a gap exists on hard tasks is not known yet. That decides everything after PR 3.
-- The deciding set is written: 23 tasks in [experiments/2026-11-hard-tasks/tasks.json](../experiments/2026-11-hard-tasks/tasks.json) (20 ordinary, 3 `conflict`). The measurement command has not been run.
+- The deciding set is 23 tasks in [experiments/2026-11-hard-tasks/tasks.json](../experiments/2026-11-hard-tasks/tasks.json) (20 ordinary, 3 `conflict`), merged as `5c7f8dd` (#45).
+- The measurement command was run on 29 Nov 2026: 25 of 207 runs, then the $25 counted-spend threshold stopped it. Every run was `agent_crash` (`spawn claude ENOENT`, and the same for `codex` and `pi`). Accept outcomes: 0. Provider spend: $0.00. Counted spend: $25.00, because a run with no reported cost counts as 1 USD. `vlyn report` says the rules are not applied: 0 "done" claims, fewer than 20. That is the only rule that applies. Do not read it as lapse, undecided, build, or gap-not-better.
+- Missing on this machine: the `claude`, `codex`, and `pi` binaries, and `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and a Pi provider key. linejudge 0.2.0's `linejudge run` starts an agent; the first measurement's `lj-baseline.py` is not here, so no baseline was passed.
 
 ## Known weak points of the earlier code
 
