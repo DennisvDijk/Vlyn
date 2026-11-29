@@ -23,6 +23,7 @@ Base for the rebuild: `main` at `506b6d3` (Stream coding turns through Responses
 - Nothing on `main` has called a live model in CI. Tests use scripted replies and hand-written adapter fixtures; the requested recorded fixtures are still outstanding.
 - A limited live pilot on 24 November exercised Codex and Pi on the topo-sort example. Both passed the visible and held-out checks after the macOS sandbox fix. Earlier pilot runs may be invalid because of sandbox or provider failures. No baseline was validated and Codex’s confidence request was interrupted. This pilot does not establish calibration.
 - Whether a gap exists on hard tasks is not known yet. That decides everything after PR 3.
+- The deciding set is written: 23 tasks in [experiments/2026-11-hard-tasks/tasks.json](../experiments/2026-11-hard-tasks/tasks.json) (20 ordinary, 3 `conflict`). The measurement command has not been run.
 
 ## Known weak points of the earlier code
 
