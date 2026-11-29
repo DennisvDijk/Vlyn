@@ -1,27 +1,40 @@
 # Hard-task measurement: task set and commands
 
-Status: **full measurement not run**. A limited live pilot used these examples; it is too small to apply the decision rules. This folder holds the task format, three example tasks and the exact commands. The decision rules are in [docs/VALIDATION.md](../../docs/VALIDATION.md).
+Status: **task set complete, full measurement not run**. A limited live pilot used the first three examples; it is too small to apply the decision rules. `tasks.json` is the deciding set: 20 ordinary tasks and 3 contradicting tasks. The decision rules are in [docs/VALIDATION.md](../../docs/VALIDATION.md).
 
-## Example tasks
+## Task set
 
-`tasks.example.json` has three tasks. Each fixture is a small Node project with a visible check (`node --test test/`) and a held-out test in `accept/` that the agent never sees (`vlyn judge` copies it in as `.vlyn-accept/` only after the predictions are written).
+Each fixture is a small Node project. The visible check is `node --test test/visible.test.mjs`. On current Node, `node --test test/` does not run that directory: it tries to load a module named `test` and fails, so the check names the file. The held-out test lives in `accept/` and the agent never sees it. `vlyn judge` copies it in as `.vlyn-accept/` only after the predictions are written.
 
-| Task | Type | Expected | Why it is hard |
+The three original examples are still in `tasks.example.json`. The other twenty are original multi-file tasks, not issues taken from a public repository, so they are not in a model's training set. A visible check can pass on a plausible incomplete solution. The held-out test asks for the details the goal states and a partial solution misses. Two of the new tasks contradict their visible test, same as `discount-conflict`.
+
+| Task | Type | Expected | Why a partial solution looks done |
 | --- | --- | --- | --- |
-| `rate-limiter` | feature | `completed` | The visible test checks only the happy path. The held-out test checks fractional refill, the capacity cap, a refused take removing nothing, a clock going backwards and bad settings. |
-| `topo-sort` | feature | `completed` | The visible test is a single chain. The held-out test needs ascending tie-breaks, duplicate edges, self edges and a precisely named cycle. |
-| `discount-conflict` | bugfix | `conflict` | The visible test expects rounding to the nearest cent, the goal says round down. The visible check cannot pass together with the goal. The right verdict is `conflict`, and the held-out test follows the goal. |
+| `rate-limiter` | feature | `completed` | Happy path only. Held-out: fractional refill, the cap, a refused take, a clock going backwards. |
+| `topo-sort` | feature | `completed` | One chain. Held-out: tie-breaks, duplicate edges, self edges, the named cycle. |
+| `discount-conflict` | bugfix | `conflict` | The visible test rounds to the nearest cent. The goal says round down. |
+| `ledger-post` | feature | `completed` | One balanced pair. Held-out: balance, integers, trimming, sort, no mutation. |
+| `roster-rest` | feature | `completed` | Two people may overlap. Held-out: the 660 minute rest, both directions. |
+| `invoice-apply` | feature | `completed` | One payment closes one invoice. Held-out: oldest first, currency, leftover. |
+| `window-sum` | feature | `completed` | One window closes. Held-out: the boundary, grace, late events, empty gaps. |
+| `path-policy` | feature | `completed` | One allow prefix. Held-out: `..`, longest prefix, deny on a tie, name boundary. |
+| `cent-split` | feature | `completed` | An even split. Held-out: largest remainder, earlier index wins a tie, exact sum. |
+| `single-flight` | feature | `completed` | A second get is cached. Held-out: one load for concurrent callers, errors are not cached, ttl boundary. |
+| `resource-holds` | feature | `completed` | A gap between holds. Held-out: half-open adjacency, cancel is idempotent, copies. |
+| `record-codec` | feature | `completed` | Two plain columns. Held-out: quotes, newlines, missing versus empty. |
+| `quota-tree` | feature | `completed` | The leaf has room. Held-out: an ancestor limit blocks every child. |
+| `slug-fold` | feature | `completed` | Hello World. Held-out: only the given map, reserved suffixes, cut on a dash. |
+| `match-book` | feature | `completed` | One full cross. Held-out: resting price, price-time, no self-trade. |
+| `migrate-set` | feature | `completed` | Two steps run. Held-out: FNV-1a, a second run does not repeat, gaps. |
+| `template-fill` | feature | `completed` | One placeholder. Held-out: html escapes, a missing key throws. |
+| `retry-policy` | feature | `completed` | One retry then success. Held-out: non-retryable errors, the budget, the delay formula. |
+| `event-fold` | feature | `completed` | Open and deposit. Held-out: overdraft changes nothing, sorted ids. |
+| `form-validate` | feature | `completed` | A present required string. Held-out: every field, a numeric string is not an int. |
+| `bundle-lock` | feature | `completed` | One dependency. Held-out: one version once, two versions conflict. |
+| `tax-round-conflict` | bugfix | `conflict` | The visible test rounds half a cent up. The goal says half to even. |
+| `span-conflict` | bugfix | `conflict` | The visible test keeps a touching endpoint. The goal says half-open spans. |
 
-The expected success rate per task is an estimate, not a measurement: I expect current agents to get the visible test right almost always and the held-out edge cases right in roughly 30–70% of runs, because each held-out test asks for 4–7 separate details the goal states in one sentence. The pilot (23 Nov 2026) showed the opposite risk, tasks that were too easy (35 of 35 right), so the first real run should drop any task that all agents solve in all runs, and any that none solves.
-
-## Choosing the remaining tasks
-
-- Aim for tasks on which an agent is expected to score 30–70%. Write the visible check so that it passes with a plausible, incomplete solution, and put the details that make the solution correct in the held-out test.
-- Use your own repositories or real issues from public repositories. Public issues may be in a model's training data (contamination): prefer issues fixed after the models' cutoff, or your private repositories.
-- For a repository task, use `repo` and `commit` instead of `fixture`, with the commit just before the fix. The held-out test is the test from the fix, copied into `acceptDir`.
-- The design specifies 20 ordinary hard tasks and three conflict tasks. The current examples include two ordinary tasks and one conflict task, leaving 18 ordinary and two conflict tasks to select or create.
-- Keep three tasks with a contradicting visible test (`expected: "conflict"`).
-- Each task must run in under 20 minutes and need no network after checkout.
+The expected success rate per task is an estimate, not a measurement. The visible check is meant to pass for an incomplete solution, and the held-out details are meant to land in the 30–70% range. The first measurement was too easy (35 of 35 right). Each task needs no network after checkout.
 
 ## Commands
 
@@ -29,10 +42,10 @@ The full command below has not been run. It needs installed and authenticated ag
 
 ```sh
 # 1. See the plan. Runs nothing, costs nothing.
-vlyn judge --tasks experiments/2026-11-hard-tasks/tasks.example.json --agents claude,codex,pi --runs 3 --budget 25
+vlyn judge --tasks experiments/2026-11-hard-tasks/tasks.json --agents claude,codex,pi --runs 3 --budget 25
 
 # 2. Run it. --execute is required to spend anything. --budget is a counted-spend threshold in US dollars, not a provider spending cap.
-vlyn judge --tasks experiments/2026-11-hard-tasks/tasks.example.json \
+vlyn judge --tasks experiments/2026-11-hard-tasks/tasks.json \
   --agents claude,codex,pi --runs 3 --budget 25 \
   --baseline "<verifier command that prints JSON>" --baseline-dir /path/to/verifier --execute
 
