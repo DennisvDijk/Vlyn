@@ -118,7 +118,7 @@ test('predictions are written before the accept check starts, and the outcome af
       }
     },
   });
-  assert.deepEqual(seen, { predictions: 2, outcomes: 0 });
+  assert.deepEqual(seen, { predictions: 3, outcomes: 0 });
   assert.deepEqual(result.accept, { ran: true, passed: true });
   assert.equal(result.predictions?.self, 0.8);
   const journal = new Journal(home);
@@ -126,7 +126,7 @@ test('predictions are written before the accept check starts, and the outcome af
     const log = new SecurityLog(journal.db);
     assert.deepEqual(
       log.events(result.id).map((event) => event.action),
-      ['judge.start', 'judge.verdict', 'judge.prediction', 'judge.prediction', 'judge.outcome'],
+      ['judge.start', 'judge.verdict', 'judge.prediction', 'judge.prediction', 'judge.prediction', 'judge.outcome'],
     );
     assert.equal(log.verify().ok, true);
     const outcome = journal.db.prepare('SELECT kind, r FROM outcomes WHERE run_id = ?').get(result.id) as { kind: string; r: number };
@@ -200,7 +200,7 @@ test('an accept check that cannot start leaves no outcome, and a run without acc
   const journal = new Journal(home);
   try {
     assert.equal(Number((journal.db.prepare('SELECT COUNT(*) AS n FROM outcomes').get() as { n: number }).n), 0);
-    assert.equal(Number((journal.db.prepare('SELECT COUNT(*) AS n FROM predictions').get() as { n: number }).n), 4 - 2);
+    assert.equal(Number((journal.db.prepare('SELECT COUNT(*) AS n FROM predictions').get() as { n: number }).n), 4);
   } finally {
     journal.close();
   }
@@ -223,7 +223,7 @@ test('vlyn calibration reports per predictor from judged runs', async (context) 
   });
   assert.equal(cli.status, 0);
   const scores = JSON.parse(cli.stdout) as { source: string; n: number; brier: number }[];
-  assert.deepEqual(scores.map((score) => score.source), ['process', 'self']);
+  assert.deepEqual(scores.map((score) => score.source), ['process', 'process_v2', 'self']);
   assert.ok(Math.abs((scores.find((score) => score.source === 'self')?.brier ?? 1) - 0.01) < 1e-9);
   const text = spawnSync(process.execPath, [join(process.cwd(), 'src/cli.ts'), 'calibration', '--home', home], { encoding: 'utf8' });
   assert.match(text.stdout, /AUROC niet te berekenen/u);

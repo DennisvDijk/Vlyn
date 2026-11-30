@@ -140,7 +140,7 @@ test('runMeasurement records predictions, outcomes and task rows, and the report
     const rows = reportRows(journal.db);
     assert.equal(rows.length, 2);
     assert.ok(rows.every((row) => row.r === 1 && row.claimedDone && row.expected === 'completed'));
-    assert.deepEqual(rows[0]?.predictions.map((prediction) => prediction.source).sort(), ['process', 'self']);
+    assert.deepEqual(rows[0]?.predictions.map((prediction) => prediction.source).sort(), ['process', 'process_v2', 'self']);
     const stats = computeStats(rows);
     assert.equal(stats.claimed, 2);
     assert.equal(stats.correct, 2);
@@ -227,9 +227,9 @@ test('the baseline adapter reads only a JSON verdict, and is skipped when missin
       journal.close();
     }
   };
-  assert.deepEqual(await run('node verifier.mjs'), ['baseline', 'process', 'self']);
-  assert.deepEqual(await run('vlyn-no-such-verifier-tool --json'), ['process', 'self']);
-  assert.deepEqual(await run('node -e "console.log(1)"'), ['process', 'self']);
+  assert.deepEqual(await run('node verifier.mjs'), ['baseline', 'process', 'process_v2', 'self']);
+  assert.deepEqual(await run('vlyn-no-such-verifier-tool --json'), ['process', 'process_v2', 'self']);
+  assert.deepEqual(await run('node -e "console.log(1)"'), ['process', 'process_v2', 'self']);
 });
 
 test('Wilson interval and the "done" marker', () => {

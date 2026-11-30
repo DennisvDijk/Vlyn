@@ -116,3 +116,19 @@ Runs: 35, with an accept outcome: 35.
 The verdict under the rules is redesign the signals or stop. "Done" was right in 37.5% of claims, which is under 75%, so the gap is real. `p_process` is not shown to be better than `p_self`: its Brier is only 0.020 lower (the rule wants at least 0.030) and its AUROC is worse (0.290 against 0.502). There is no baseline AUROC because no baseline ran. PR 4–7 stay conditional.
 
 `vlyn calibration` on the same journal printed process n=36 (15 passed, Brier 0.438, ECE 0.468, AUROC 0.324) and self n=35 (Brier 0.470, ECE 0.468, AUROC 0.502). The report's process n is 35. `vlyn report` only reads `task_runs`. Calibration was joining every accept outcome, so one extra process prediction with no measurement row and no `p_self` was included. That is the shape of the 24 November topo-sort pilot, whose confidence request did not finish. The Mac journal was not opened here; the code path is what produces 36 against 35. `scoredRows` now keeps the earliest prediction for each run and source, and once `task_runs` exist it leaves out outcomes that are not part of the measurement.
+
+## Addendum: rerun probability (signals v2)
+
+Registered with [docs/design/signals-v2.md](design/signals-v2.md), before the rerun. The original table above is unchanged. This addendum names the probability the rerun is allowed to use.
+
+`vlyn judge` keeps writing `process` (the old hand-set or fitted score) and also writes `process_v2` from frozen weights `hand-v2`. Those weights were not estimated from the 35-run journal. `process_v2` does not read `p_self` and does not read the baseline probability. The six inputs are the harness check, tampering with the check surface, patch bulk and scope, an external check after an edit, disagreement between the agent's last check and the harness check, and a fluency penalty for a green patch made in one edit. Citations and the exact logit are in the design note.
+
+On the rerun, the probability test passes only when all three hold, on runs with an accept outcome:
+
+- Brier(`process_v2`) is at least 0.03 lower than Brier(`self`);
+- AUROC(`process_v2`) is higher than AUROC(`self`);
+- AUROC(`process_v2`) is higher than AUROC(`baseline`).
+
+AUROC counts only when each class has at least 3 runs. A missing predictor, or an undefined AUROC, means the probability test fails. The gap rule is the original one and still needs at least 20 "done" claims. `process` is a control and is not the decision score for this rerun. A later logistic fit on the November journal would be exploratory and must not replace `hand-v2`.
+
+The rerun command does not change. It is the command in [experiments/baseline/README.md](../experiments/baseline/README.md). `process_v2` is stored without a new flag.
