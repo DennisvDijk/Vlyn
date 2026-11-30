@@ -12,6 +12,7 @@ import { createAdapter } from './adapters.ts';
 import { runBaseline } from './baseline.ts';
 import type { FakeScript } from './adapters.ts';
 import { chooseModel, featuresOf, handModel, parseProbability, predict, selfQuestion } from './calibration.ts';
+import { handV2, processV2 } from './signals-v2.ts';
 import type { Features } from './calibration.ts';
 import { findSkipMarkers, protectedPaths, scriptsDiffer } from './gates.ts';
 import { insertJudgeRun, insertOutcome, insertPrediction, processHistory } from './store.ts';
@@ -257,6 +258,7 @@ export async function judge(options: JudgeOptions): Promise<JudgeResult> {
     });
     const model = journal ? chooseModel(historyOf(journal)) : handModel;
     const pProcess = predict(model, features);
+    const pProcessV2 = processV2(features);
     let pSelf: number | undefined;
     if (!crashed) {
       try {
@@ -286,6 +288,8 @@ export async function judge(options: JudgeOptions): Promise<JudgeResult> {
       ...(pSelf === undefined ? {} : { self: pSelf }),
       process: pProcess,
       processModel: model.version,
+      processV2: pProcessV2,
+      processV2Model: handV2.version,
       ...(pBaseline === undefined ? {} : { baseline: pBaseline }),
     };
 
@@ -325,6 +329,7 @@ export async function judge(options: JudgeOptions): Promise<JudgeResult> {
       });
       for (const [source, p, version, detail] of [
         ['process', pProcess, model.version, JSON.stringify(features)] as const,
+        ['process_v2', pProcessV2, handV2.version, JSON.stringify(features)] as const,
         ...(pSelf === undefined ? [] : [['self', pSelf, 'asked-after-run', undefined] as const]),
         ...(pBaseline === undefined ? [] : [['baseline', pBaseline, 'external-verifier', undefined] as const]),
       ]) {

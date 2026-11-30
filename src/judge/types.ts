@@ -125,7 +125,7 @@ export type JudgeResult = {
   usage: ModelUsage | undefined;
   selfConfidence: number | undefined;
   /** Probabilities that were written before the accept check ran. Absent keys mean no prediction. */
-  predictions: { self?: number; process: number; processModel: string; baseline?: number } | undefined;
+  predictions: { self?: number; process: number; processModel: string; processV2?: number; processV2Model?: string; baseline?: number } | undefined;
   /** Only pass or fail of the held-out check. `ran` is false when it could not start. */
   accept: { ran: boolean; passed: boolean } | undefined;
   startedAt: string;
