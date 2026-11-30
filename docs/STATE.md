@@ -67,3 +67,7 @@ Vlyn is a measurement instrument, not a harness, a generic verifier, or a router
 Security is a lightweight sandbox: default-deny where the OS can enforce it, credentials stay in the parent, and `vlyn doctor` says what is actually on. Do not claim Landlock or seccomp until they are on, and do not claim the sandbox is stricter than Claude Code or Codex. In the first `judge` phase Vlyn sandboxes only the check, not the agent process.
 
 Borrow ideas from other tools, not code. Existing verifiers may run only as a baseline CLI in the sandbox, with only their JSON output read.
+
+## What's next
+
+Noted in [ROADMAP.md](ROADMAP.md#whats-next) on 30 Nov 2026, after ADR 0004. The helper grows by a CI and pull-request integration, a stronger tamper audit, and adapters for more agents. Protected paths and skip markers are already checked, including deletion of a protected test file. Still open: weakened assertions, and a deletion that is not on a protected path. Vlyn does not predict whether "done" is correct: in the rerun, 66 of 179 "done" claims failed the held-out test, and only those held-out tests caught that wrong-but-green work. A probability comes back only with a new idea and a pre-registered test, and only if real use shows the need. The old `process` signal being inversely informative is an example of such an idea, not a result.
