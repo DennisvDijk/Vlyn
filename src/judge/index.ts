@@ -31,6 +31,7 @@ export * from './types.ts';
 export * from './calibration.ts';
 export * from './report.ts';
 export * from './tasks.ts';
+export { countRunCost, estimateTokenCost } from './cost.ts';
 export { reportRows } from './store.ts';
 export { baselineInstalled, parseBaseline } from './baseline.ts';
 export { scoredRows } from './store.ts';

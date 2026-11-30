@@ -2,6 +2,8 @@ export type ModelUsage = {
   inputTokens?: number | undefined;
   outputTokens?: number | undefined;
   costUsd?: number | undefined;
+  /** Model id when the agent reported one. Used only to look up a list price. */
+  model?: string | undefined;
 };
 
 export type AgentEvent =

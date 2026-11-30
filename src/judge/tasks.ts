@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { Journal } from '../durable.ts';
+import { countRunCost } from './cost.ts';
 import { judge } from './index.ts';
 import { claimedDone } from './report.ts';
 import { insertTaskRun } from './store.ts';
@@ -162,8 +163,15 @@ export type MeasurementOptions = {
   budgetUsd: number;
   /** Counted spend from previous attempts, supplied by the operator. */
   priorSpendUsd?: number;
-  /** Counted for a run that reports no cost (Codex, Pi), so the cap still bounds the spend. */
+  /**
+   * Counted USD for a finished run that reports neither a cost nor a priced token total.
+   * Default 0. A crash before any model call is always 0 and does not use this number.
+   * `assumedUnknownCostUsd` is the previous name.
+   */
+  uncostedRunCostUsd?: number;
   assumedUnknownCostUsd?: number;
+  /** Stop after this many runs even when the budget remains. */
+  maxRuns?: number;
   timeoutMs?: number;
   baseline?: string;
   baselineDir?: string;
@@ -177,8 +185,13 @@ export type MeasurementOptions = {
 export type MeasurementSummary = {
   planned: number;
   executed: number;
+  /** Counted spend, including prior spend. This is what the budget threshold compares. */
   spentUsd: number;
+  reportedUsd: number;
+  estimatedUsd: number;
+  countedUsd: number;
   stoppedByBudget: boolean;
+  stoppedByMaxRuns: boolean;
   runIds: string[];
 };
 
@@ -188,15 +201,26 @@ export async function runMeasurement(options: MeasurementOptions): Promise<Measu
   if (!Number.isFinite(options.budgetUsd) || !(options.budgetUsd > 0)) throw new JudgeRefusal('A budget is required: pass --budget with a positive number of US dollars.');
   const priorSpend = options.priorSpendUsd ?? 0;
   if (!Number.isFinite(priorSpend) || priorSpend < 0) throw new JudgeRefusal('Prior spend must be a non-negative number of US dollars.');
-  const assumed = options.assumedUnknownCostUsd ?? 1;
+  const uncosted = options.uncostedRunCostUsd ?? options.assumedUnknownCostUsd ?? 0;
+  if (!Number.isFinite(uncosted) || uncosted < 0) throw new JudgeRefusal('--uncosted-run-cost must be a non-negative number of US dollars.');
+  if (options.maxRuns !== undefined && (!Number.isInteger(options.maxRuns) || options.maxRuns < 1)) {
+    throw new JudgeRefusal('--max-runs must be a whole number of at least 1.');
+  }
   const plan = planMeasurement(options.file, options.agents.map(name), options.runs);
   const byId = new Map(options.file.tasks.map((task) => [task.id, task]));
   const adapters = new Map(options.agents.map((agent) => [name(agent), agent]));
   let spent = priorSpend;
-  let largest = assumed;
+  let reported = 0;
+  let estimated = 0;
+  let largest = uncosted;
   let stopped = false;
+  let stoppedByMaxRuns = false;
   const runIds: string[] = [];
   for (const step of plan) {
+    if (options.maxRuns !== undefined && runIds.length >= options.maxRuns) {
+      stoppedByMaxRuns = true;
+      break;
+    }
     if (spent + largest > options.budgetUsd) {
       stopped = true;
       break;
@@ -222,9 +246,11 @@ export async function runMeasurement(options: MeasurementOptions): Promise<Measu
         ...(options.isolates ? { isolates: options.isolates } : {}),
         ...(options.record !== undefined ? { record: options.record } : {}),
       });
-      const cost = result.usage?.costUsd;
-      spent += typeof cost === 'number' ? cost : assumed;
-      if (typeof cost === 'number') largest = Math.max(largest, cost);
+      const spend = countRunCost({ reasons: result.reasons, usage: result.usage, uncostedUsd: uncosted });
+      spent += spend.countedUsd;
+      reported += spend.reportedUsd;
+      estimated += spend.estimatedUsd;
+      largest = Math.max(largest, spend.countedUsd);
       runIds.push(result.id);
       if (options.record !== false) {
         const journal = new Journal(options.home);
@@ -246,5 +272,15 @@ export async function runMeasurement(options: MeasurementOptions): Promise<Measu
       await prepared.cleanup();
     }
   }
-  return { planned: plan.length, executed: runIds.length, spentUsd: spent, stoppedByBudget: stopped, runIds };
+  return {
+    planned: plan.length,
+    executed: runIds.length,
+    spentUsd: spent,
+    reportedUsd: reported,
+    estimatedUsd: estimated,
+    countedUsd: spent,
+    stoppedByBudget: stopped,
+    stoppedByMaxRuns,
+    runIds,
+  };
 }
