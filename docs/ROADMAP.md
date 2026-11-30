@@ -46,3 +46,21 @@ Two old phases are replaced: running against a live model (old phase 9) is now t
 - Tick the status here when a PR merges. Do not mark a step done without passing tests and CI.
 - Keep README limitations honest: say what is not verified.
 - `src/model.ts` is only used by the contract rehearsal tests; leave it alone unless you are changing that.
+
+## What's next
+
+After [ADR 0004](adr/0004-verdict-helper.md) the product is the verdict and conflict helper. Three bounds on what comes after that.
+
+### How the helper grows
+
+- **CI and pull requests.** Judge a change that is already committed, without running an agent. The visible check and the tamper audit run on that diff.
+- **A stronger test-gaming audit.** Protected paths and new skip markers are already gates, and deleting a protected test file is already `unverified`. Still open: weakened assertions, and a deletion that is not on a protected path.
+- **More agents.** Adapters beyond Claude Code, Codex and Pi.
+
+### What Vlyn does not claim
+
+Vlyn does not predict whether "done" is correct. A passing visible check can still be wrong. In the 30 Nov 2026 rerun, 66 of 179 "done" claims failed the held-out test. Only those held-out tests caught that wrong-but-green work. The helper does not see them.
+
+### The only way back to a prediction
+
+A probability needs a new idea and a pre-registered test, and only if real use of the helper shows the need. One example, still exploratory and not a result: the old `process` signal was inversely informative (AUROC 0.290 on 29–30 Nov and 0.335 on the rerun, both below 0.5). Shipping an inverted score would be a new pre-registered test, not a reading of the runs already done.
