@@ -116,15 +116,27 @@ export function processHistory(db: DatabaseSync): { features: string; r: number 
     .all() as { features: string; r: number }[];
 }
 
-/** One row per prediction with its accept outcome. */
+/**
+ * One row per run and source, the earliest prediction, joined to the accept outcome.
+ * Once the journal holds a measurement (`task_runs`), one-off `vlyn judge` pilots are left out so
+ * `vlyn calibration` scores the same runs as `vlyn report`. A journal with only pilots still scores those.
+ */
 export function scoredRows(db: DatabaseSync): { source: string; p: number; r: 0 | 1 }[] {
   ensureJudgeSchema(db);
+  const measured = Number((db.prepare('SELECT COUNT(*) AS n FROM task_runs').get() as { n: number }).n) > 0;
   return db
     .prepare(
-      `SELECT p.source AS source, p.p AS p, o.r AS r FROM predictions p JOIN outcomes o ON o.run_id = p.run_id
-       WHERE o.kind = 'accept'`,
+      `SELECT p.source AS source, p.p AS p, o.r AS r
+       FROM predictions p
+       JOIN outcomes o ON o.run_id = p.run_id AND o.kind = 'accept'
+       WHERE p.rowid = (
+         SELECT p2.rowid FROM predictions p2
+         WHERE p2.run_id = p.run_id AND p2.source = p.source
+         ORDER BY p2.at, p2.rowid LIMIT 1
+       )
+       AND (NOT ? OR p.run_id IN (SELECT run_id FROM task_runs))`,
     )
-    .all() as { source: string; p: number; r: 0 | 1 }[];
+    .all(measured ? 1 : 0) as { source: string; p: number; r: 0 | 1 }[];
 }
 
 export type JudgeRow = {

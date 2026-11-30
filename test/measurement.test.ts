@@ -10,6 +10,7 @@ import {
   claimedDone,
   computeStats,
   createAdapter,
+  judge,
   materialize,
   parseBaseline,
   parseTaskFile,
@@ -17,11 +18,13 @@ import {
   reportMarkdown,
   reportRows,
   runMeasurement,
+  scoreAll,
+  scoredRows,
   wilson,
 } from '../src/judge/index.ts';
 import type { AgentAdapter, TaskFile } from '../src/judge/index.ts';
 import type { ReportRow } from '../src/judge/store.ts';
-import { tempDir, writeFiles } from './helpers.ts';
+import { gitRepo, tempDir, writeFiles } from './helpers.ts';
 
 const cli = join(process.cwd(), 'src/cli.ts');
 
@@ -321,6 +324,36 @@ test('a Node test runner denied child process access is not scored as a test fai
     assert.equal(row?.verdict, 'unverified');
     assert.equal(row?.r, undefined);
   } finally { journal.close(); }
+});
+
+test('calibration matches the report once a measurement exists, and drops a pilot and a duplicate prediction', async (context) => {
+  const { dir, file } = await taskFolder(context);
+  const home = await tempDir(context, 'vlyn-home-');
+  await runMeasurement({ file, directory: dir, agents: [adapterFixing(true)], runs: 1, budgetUsd: 5, home, requireSandbox: false });
+  const root = await gitRepo(context, { 'check.mjs': "process.exit(0)\n", 'src.txt': 'bad\n' });
+  await judge({
+    agent: createAdapter('fake', { script: { summary: 'DONE', selfConfidence: 0.4 } }),
+    goal: 'pilot',
+    check: 'node check.mjs',
+    root,
+    home,
+    accept: 'node -e "process.exit(0)"',
+    requireSandbox: false,
+    allowNoop: true,
+  });
+  const journal = new Journal(home);
+  try {
+    const measured = journal.db.prepare('SELECT id FROM judge_runs j WHERE j.id IN (SELECT run_id FROM task_runs)').get() as { id: string };
+    journal.db.prepare('INSERT INTO predictions (run_id, source, p, features, model_version, at) VALUES (?, ?, ?, ?, ?, ?)').run(
+      measured.id, 'process', 0.99, null, 'duplicate', '2099-01-01T00:00:00.000Z',
+    );
+    const reportProcess = reportRows(journal.db).filter((row) => row.r !== undefined && row.predictions.some((item) => item.source === 'process'));
+    const calibrated = scoreAll(scoredRows(journal.db)).find((score) => score.source === 'process');
+    assert.equal(calibrated?.n, reportProcess.length);
+    assert.equal(calibrated?.n, 1);
+  } finally {
+    journal.close();
+  }
 });
 
 test('prior counted spend reduces the budget available to a resumed measurement', async (context) => {

@@ -1,6 +1,10 @@
-# Hard-task measurement attempt, 29 November 2026
+# Hard-task measurement, 29–30 November 2026
 
-The task set is [../2026-11-hard-tasks/tasks.json](../2026-11-hard-tasks/tasks.json): 23 tasks, 3 runs, 3 agents, 207 runs planned. This attempt did not score any of them.
+The scored run is Dennis's Mac, from `main` `54ba088`. [report.md](report.md) is that `vlyn report`, plus the `vlyn calibration` line that did not match it. No baseline ran. The $25 accounting cap stopped the plan at 35 of 207 runs. The rule result is: redesign the signals or stop.
+
+An earlier attempt in this cloud environment, without `claude`, `codex`, or `pi`, scored nothing. It is not the result above.
+
+## Cloud attempt (not scored)
 
 ## Command
 
