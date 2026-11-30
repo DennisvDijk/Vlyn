@@ -2,7 +2,7 @@
 
 Vlyn claims one thing: a probability that a coding agent's "done" is really done, which can be proven right against tests the agent never saw. This page records how that claim is tested, what the first measurement found, and the decision rules that were fixed before looking at the next data.
 
-Status: first measurement done on easy tasks (23 Nov 2026). Hard tasks were measured on Dennis's Mac on 29–30 November 2026: "done" was right in 37.5% of claims, no baseline ran, and the rule result is redesign the signals or stop.
+Status: first measurement done on easy tasks (23 Nov 2026). A partial hard-task run on 29–30 November stopped at 35 of 207. The full rerun on 30 November 2026 finished all 207 runs. "Done" was right in 63.1% of claims. The pre-registered `process_v2` failed. The rule result is redesign the signals or stop.
 
 ## First measurement (23 Nov 2026)
 
@@ -132,3 +132,41 @@ On the rerun, the probability test passes only when all three hold, on runs with
 AUROC counts only when each class has at least 3 runs. A missing predictor, or an undefined AUROC, means the probability test fails. The gap rule is the original one and still needs at least 20 "done" claims. `process` is a control and is not the decision score for this rerun. A later logistic fit on the November journal would be exploratory and must not replace `hand-v2`.
 
 The rerun command does not change. It is the command in [experiments/baseline/README.md](../experiments/baseline/README.md). `process_v2` is stored without a new flag.
+
+## Rerun result (30 Nov 2026)
+
+Dennis ran the pre-registered command on his Mac from `main` `0a066a0`, from about 09:35 CET to about 12:30 CET. All 207 runs finished. Summary: `Ran 207 of 207 runs. Reported 11.66 USD, estimated 0.00 USD, counted 11.66 USD.` One run has no accept outcome (206 scored). `vlyn calibration` matched the report. The write-up is [experiments/2026-11-hard-rerun/report.md](../experiments/2026-11-hard-rerun/report.md).
+
+```
+Runs: 207, with an accept outcome: 206.
+
+| Measure | Result |
+| --- | --- |
+| Agent claimed "DONE" | 179 |
+| "DONE" and the held-out test passed | 113 of 179 (Wilson 95% interval 55.9%–69.9%) |
+| Vlyn verdict `completed` and the held-out test passed | 113 of 179 |
+| `conflict` recognised on contradicting tasks | 27 of 27 |
+| `conflict` on other tasks (false alarms) | 0 of 180 |
+| Cost, runs that reported it | $11.66 over 69 runs |
+| Runs without a reported cost | 138 |
+| Tokens (input / output, where reported) | 6536245 / 214543 |
+
+| Agent | Runs | Claimed "DONE" | Right |
+| --- | --- | --- | --- |
+| claude | 69 | 60 | 36 |
+| codex | 69 | 60 | 39 |
+| pi | 69 | 59 | 38 |
+
+| Predictor | n | Passed | Brier | ECE | AUROC |
+| --- | --- | --- | --- | --- | --- |
+| baseline | 206 | 131 | 0.428 | 0.442 | 0.491 |
+| process | 206 | 131 | 0.276 | 0.198 | 0.335 |
+| process_v2 | 206 | 131 | 0.449 | 0.467 | 0.510 |
+| self | 206 | 131 | 0.303 | 0.265 | 0.495 |
+
+**Decision rule applied:** "Done" was right in 63.1% (< 75%): the gap is real, but Vlyn's probability is not shown to be better. Redesign the signals or stop.
+```
+
+`process_v2` failed the pre-registered test. Its Brier (0.449) is worse than `self` (0.303), not 0.03 better. AUROC 0.510 is above `self` (0.495) and above `baseline` (0.491). Those two legs do not rescue a failed Brier leg.
+
+Exploratory only, not a test: the old `process` AUROC was 0.290 on 29–30 Nov and 0.335 on this rerun, both below 0.5, so that score may be inversely informative. Using an inverted score would need its own pre-registered test. It is not a result of this run.
