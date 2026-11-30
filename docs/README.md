@@ -9,6 +9,7 @@ What Vlyn does, and why it is worth it: [WHAT-VLYN-DOES.md](WHAT-VLYN-DOES.md).
 | Task | Guide |
 | --- | --- |
 | Run an agent in a worktree and get a verdict on its "done" | [Judge](how-to/judge.md) |
+| Judge a committed diff in CI, without running an agent | [Verdict on a diff](how-to/verdict-diff.md) |
 | Install, link the command, and stop before any edit | [Install and first run](how-to/install-and-first-run.md) |
 | OpenAI-compatible endpoints, LiteLLM, Anthropic, Ollama | [Connect a model](how-to/connect-a-model.md) |
 | Use native tool calls, with JSON as the fallback | [Native tools](how-to/native-tools.md) |
