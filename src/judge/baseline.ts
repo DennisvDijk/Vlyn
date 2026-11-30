@@ -6,7 +6,7 @@ import { runGoverned } from '../sandbox.ts';
 
 /**
  * Baseline predictor: an existing verifier, run as an external command in the sandbox. Vlyn contains no code of that tool.
- * Only a JSON verdict is read from its output, and that output is treated as untrusted: nothing else is kept.
+ * Only a JSON probability (`p`) or a pass/fail verdict is read from its output, and that output is treated as untrusted.
  */
 
 /** True when the first word of the command resolves to an executable on this machine. */
@@ -19,10 +19,11 @@ export function baselineInstalled(command: string): boolean {
 }
 
 /**
- * 1 when the verifier's JSON says the work passes, 0 when it says it does not, undefined when the output is not a
- * recognisable verdict. Reads `verdict` (a string containing "pass" or "complete") or `entries` / `verifiers` (all `passed`).
+ * A probability in [0, 1] from the verifier's JSON, or undefined when the output is not a recognisable verdict.
+ * `p` wins when it is a finite number in that range. Otherwise `verdict` (a string containing "pass" or "complete")
+ * is 1 or 0, and `entries` / `verifiers` are 1 only when every `passed` is true.
  */
-export function parseBaseline(output: string): 0 | 1 | undefined {
+export function parseBaseline(output: string): number | undefined {
   const start = output.indexOf('{');
   const end = output.lastIndexOf('}');
   if (start < 0 || end <= start) return undefined;
@@ -34,13 +35,14 @@ export function parseBaseline(output: string): 0 | 1 | undefined {
   }
   if (!value || typeof value !== 'object') return undefined;
   const record = value as Record<string, unknown>;
+  if (typeof record.p === 'number' && Number.isFinite(record.p) && record.p >= 0 && record.p <= 1) return record.p;
   if (typeof record.verdict === 'string') return /pass|complete/iu.test(record.verdict) ? 1 : 0;
   const list = Array.isArray(record.entries) ? record.entries : Array.isArray(record.verifiers) ? record.verifiers : undefined;
   if (!list?.length) return undefined;
   return list.every((entry) => (entry as { passed?: unknown } | null)?.passed === true) ? 1 : 0;
 }
 
-export type BaselineOutcome = { p: 0 | 1 | undefined; reason?: string };
+export type BaselineOutcome = { p: number | undefined; reason?: string };
 
 export async function runBaseline(command: string, worktree: string, requireSandbox: boolean, baselineDir?: string): Promise<BaselineOutcome> {
   if (!baselineInstalled(command)) return { p: undefined, reason: 'not installed' };
