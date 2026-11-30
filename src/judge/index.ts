@@ -427,7 +427,7 @@ async function runAccept(
 }
 
 /** Node's test runner cannot start its workers under the permission sandbox. */
-function testRunnerBlocked(result: { command: string; output: string; isolation: { driver: string } }): boolean {
+export function testRunnerBlocked(result: { command: string; output: string; isolation: { driver: string } }): boolean {
   return result.isolation.driver.includes('node-permission')
     && /^node(?:\.exe)?\s+--test(?:\s|$)/u.test(result.command)
     && result.output.includes("permission: 'ChildProcess'")

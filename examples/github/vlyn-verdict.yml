@@ -1,0 +1,39 @@
+# Judge the pull request diff. Posts markdown to the job summary.
+# It does not comment on the pull request, so the token needs no write permission.
+# Replace the --check command with this repo's visible check. Do not point it at held-out tests.
+name: Vlyn verdict
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verdict:
+    name: Verdict
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Fetch the base and head commits
+        run: |
+          git fetch --no-tags origin "${{ github.event.pull_request.base.sha }}"
+          git fetch --no-tags origin "${{ github.event.pull_request.head.sha }}"
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Judge the diff
+        run: |
+          node src/cli.ts verdict \
+            --diff "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
+            --check "npm test" \
+            >> "$GITHUB_STEP_SUMMARY"

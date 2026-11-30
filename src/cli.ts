@@ -17,6 +17,7 @@ import { SecurityLog } from './broker.ts';
 import { manifestFor } from './capabilities.ts';
 import { Journal, applyToBranch, converge, defaultHome, executeRun } from './durable.ts';
 import { runEval } from './eval.ts';
+import { judgeDiff, verdictMarkdown } from './judge/diff.ts';
 import { JudgeRefusal, calibrationText, computeStats, exitCodes, exitInternal, exitRefused, judge, planMeasurement, readTaskFile, reportMarkdown, reportRows, runMeasurement, scoreAll, scoredRows } from './judge/index.ts';
 import { LessonStore, applySuggestion, planningMemory, suggestion } from './lessons.ts';
 import { planGate, preMortem } from './premortem.ts';
@@ -33,9 +34,10 @@ function parseDuration(text: string | undefined): number | undefined {
   return Math.round(Number(match[1]) * unit);
 }
 
-const usage = `Usage: vlyn <judge|calibration|report|tui|auto|resume|runs|actors|lessons|eval|converge|apply|audit|models|code|batch|graph|impact|doctor|plan|run|status> [directory|run-id] [options]
+const usage = `Usage: vlyn <judge|verdict|calibration|report|tui|auto|resume|runs|actors|lessons|eval|converge|apply|audit|models|code|batch|graph|impact|doctor|plan|run|status> [directory|run-id] [options]
 
   judge        Run an existing coding agent (--agent claude|codex|pi) in a worktree and return a verdict. Exit 0 completed, 1 failed, 2 unverified, 3 refused, 4 error, 5 conflict
+  verdict      Judge an existing change (--diff base..head) in a worktree. No agent. Markdown, or JSON with --json. Exit 0 completed, 1 failed, 2 unverified (tamper and empty diff), 3 refused, 4 error, 5 conflict
   report       (experimental) Markdown summary of measured runs (how often "done" was right, Brier/AUROC per predictor, decision rules)
   calibration  (experimental) Brier, ECE and AUROC per predictor (p_self, p_process, process_v2) from judged runs that have a --accept outcome
   tui          (frozen) Interactive session: state a goal, review the generated plan, watch agents work
@@ -69,7 +71,7 @@ const usage = `Usage: vlyn <judge|calibration|report|tui|auto|resume|runs|actors
   --branch N   With apply: name of the new branch
   --home PATH  Journal folder (default: ~/.vlyn or VLYN_HOME)
   --task TEXT  Coding task for code
-  --check CMD  Verification command for code
+  --check CMD  Visible check for verdict, or the verification command for code
   --tasks PATH JSON task file for batch
   --format F   graph output: text, json, mermaid or dot
   --file PATH  Changed file for impact (repeatable)
@@ -78,7 +80,8 @@ const usage = `Usage: vlyn <judge|calibration|report|tui|auto|resume|runs|actors
     --require-sandbox  Refuse checks when this OS cannot confine them
   --agent A    With judge: claude, codex or pi
   --files P    With judge: owned files or folders, comma separated (default: everything not protected)
-  --protect P  With judge: extra protected paths, comma separated (tests, test config, CI, lockfiles are always protected)
+  --diff RANGE With verdict: base..head (either tip) or base...head (merge-base to head, the pull-request range)
+  --protect P  With judge or verdict: extra protected paths, comma separated (tests, test config, CI, lockfiles are always protected)
   --timeout T  With judge: agent time limit, e.g. 20m, 90s or a number of seconds (default 20m)
   --allow-noop With judge: an empty diff is not unverified
   --tasks PATH With judge: measurement over a task file (needs --execute and --budget to spend anything)
@@ -94,7 +97,7 @@ const usage = `Usage: vlyn <judge|calibration|report|tui|auto|resume|runs|actors
   --out PATH   With report: write the markdown to a file
   --accept CMD With judge: held-out acceptance check, run only after the predictions are written; only pass or fail is kept
   --accept-dir D  With judge: folder with the held-out tests, copied in as .vlyn-accept/ only after the predictions
-  --no-require-sandbox  With judge: run the check even when this OS cannot isolate it
+  --no-require-sandbox  With judge or verdict: run the check even when this OS cannot isolate it
   --json       Emit the report as JSON
   --help       Show usage
 
@@ -130,7 +133,7 @@ async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      db: { type: 'string' }, workers: { type: 'string' }, model: { type: 'string' },
+      db: { type: 'string' }, workers: { type: 'string' }, model: { type: 'string' }, diff: { type: 'string' },
       task: { type: 'string' }, check: { type: 'string' },
       tasks: { type: 'string' }, goal: { type: 'string' }, 'base-url': { type: 'string' }, refresh: { type: 'boolean' }, home: { type: 'string' }, 'plan-only': { type: 'boolean' }, proceed: { type: 'boolean' }, branch: { type: 'string' }, format: { type: 'string' }, file: { type: 'string', multiple: true }, since: { type: 'string' },
       json: { type: 'boolean' }, apply: { type: 'boolean' }, 'require-sandbox': { type: 'boolean' },
@@ -158,6 +161,27 @@ async function main(): Promise<number> {
       return 0;
     } finally {
       journal.close();
+    }
+  }
+  if (positionals[0] === 'verdict') {
+    try {
+      const list = (text: string | undefined) =>
+        text
+          ?.split(',')
+          .map((item) => item.trim())
+          .filter(Boolean);
+      const result = await judgeDiff({
+        root: positionals[1] ?? '.',
+        range: values.diff ?? '',
+        check: values.check ?? '',
+        protect: list(values.protect),
+        requireSandbox: !values['no-require-sandbox'],
+      });
+      console.log(values.json ? JSON.stringify(result, null, 2) : verdictMarkdown(result));
+      return result.exitCode;
+    } catch (cause) {
+      console.error(display(cause instanceof Error ? cause.message : String(cause)));
+      return cause instanceof JudgeRefusal ? exitRefused : exitInternal;
     }
   }
   if (positionals[0] === 'judge' && values.tasks) {

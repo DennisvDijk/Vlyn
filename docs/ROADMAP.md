@@ -18,6 +18,7 @@ The product is a verdict and conflict helper ([ADR 0004](adr/0004-verdict-helper
 | follow-up | `cursor/budget-accounting-91d7` | Budget: a crash before a model call counts 0; unpriced finished runs use `--uncosted-run-cost` (default 0); token list prices when the model is known; `--max-runs`; reported, estimated and counted spend printed separately | done (#48) |
 | follow-up | `cursor/visible-baseline-91d7` | A zero-dependency baseline in `experiments/baseline/` that emits a JSON probability from the visible check and the diff, so a rerun can score baseline Brier and AUROC | done (#49) |
 | follow-up | `cursor/signals-v2-91d7` | Research-grounded `process_v2` (`hand-v2`), design in [design/signals-v2.md](design/signals-v2.md), rerun rule in [VALIDATION.md](VALIDATION.md). The rerun failed that rule | done (#50) |
+| follow-up | `cursor/diff-verdict-91d7` | `vlyn verdict --diff`: judge a committed change in a worktree, no agent, for CI and pull requests | in PR |
 | PR 4 | — | Sandbox of the agent process and a key with a budget cap | not pursued (30 Nov 2026, [ADR 0004](adr/0004-verdict-helper.md)) |
 | PR 5 | — | ACP adapter | not pursued (30 Nov 2026, [ADR 0004](adr/0004-verdict-helper.md)) |
 | PR 6 | — | Learning loop: `strategy_values`, `α⁺` and `α⁻`, `ε` exploration, lessons steered by `δ` | not pursued (30 Nov 2026, [ADR 0004](adr/0004-verdict-helper.md)) |

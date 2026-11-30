@@ -27,7 +27,7 @@ Measuring many tasks (nothing runs without `--execute`): [how to judge](docs/how
 
 ## Status: a verdict and conflict helper
 
-`vlyn judge` runs the agent, returns the verdict, and records tamper (protected tests, skip markers, out-of-scope paths). On the full hard-task rerun of 30 Nov 2026, `conflict` was right 27 of 27 times with 0 false alarms, and `completed` matched the agent's "DONE" on the held-out outcome (113 of 179). Details: [ADR 0004](docs/adr/0004-verdict-helper.md) and [docs/VALIDATION.md](docs/VALIDATION.md).
+`vlyn judge` runs the agent, returns the verdict, and records tamper (protected tests, skip markers, out-of-scope paths). `vlyn verdict --diff base...head --check "npm test"` judges a change that is already committed, without running an agent. Guide: [docs/how-to/verdict-diff.md](docs/how-to/verdict-diff.md). On the full hard-task rerun of 30 Nov 2026, `conflict` was right 27 of 27 times with 0 false alarms, and `completed` matched the agent's "DONE" on the held-out outcome (113 of 179). Details: [ADR 0004](docs/adr/0004-verdict-helper.md) and [docs/VALIDATION.md](docs/VALIDATION.md).
 
 - **Product:** the verdict and the tamper audit. [Design](docs/design/judge.md). [Roadmap](docs/ROADMAP.md).
 - **Experimental, kept:** `vlyn calibration`, `vlyn report`, and the predictors `p_process`, `process_v2`, and `p_self`. The probability claim failed twice. The code stays so the experiment can be rerun. It is not the pitch.
