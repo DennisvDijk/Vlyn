@@ -55,7 +55,7 @@ vlyn report --out experiments/2026-11-hard-tasks/report.md
 
 Notes:
 
-- `--budget` is in US dollars (conservative against the €25 cap). A run that reports no cost (Codex, Pi) counts as 1 USD, as an accounting estimate. Pass the counted amount from earlier attempts with `--prior-spend USD`. The next run may exceed the threshold, and interrupted runs can have unknown costs; use provider-side limits for a real spending cap.
+- `--budget` is in US dollars (conservative against the €25 cap). A crash before a model call counts 0. A finished run with no reported cost is estimated from tokens when the model has a list price, otherwise it counts as `--uncosted-run-cost` (default 0). The command prints reported, estimated and counted spend separately. `--max-runs N` caps the number of runs. Pass earlier counted spend with `--prior-spend USD`. The next run may exceed the threshold; use a provider-side limit for a real spending cap.
 - Runs go repetition by repetition across all tasks and agents, so a budget stop leaves the coverage even.
 - `--baseline` is optional and skipped when the command is not installed. It runs in the sandbox, and only a JSON verdict is read from its output. If it is outside system paths, `--baseline-dir` makes the specified verifier directory available read-only; keep credentials and held-out tests outside it.
 - The rules need at least 20 "done" claims with an accept outcome. With fewer, the report says "not enough data" and applies no rule.

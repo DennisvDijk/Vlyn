@@ -356,10 +356,53 @@ test('calibration matches the report once a measurement exists, and drops a pilo
   }
 });
 
+test('a crash before a model call counts zero, and reported, estimated and uncosted spend stay separate', async (context) => {
+  const { dir, file } = await taskFolder(context);
+  const home = await tempDir(context, 'vlyn-home-');
+  const crashed = await runMeasurement({
+    file, directory: dir, agents: [createAdapter('fake', { script: { crash: 'spawn claude ENOENT' } })],
+    runs: 4, budgetUsd: 1, home, requireSandbox: false,
+  });
+  assert.equal(crashed.executed, 4);
+  assert.equal(crashed.stoppedByBudget, false);
+  assert.equal(crashed.countedUsd, 0);
+  assert.equal(crashed.reportedUsd, 0);
+  assert.equal(crashed.estimatedUsd, 0);
+
+  const priced = await tempDir(context, 'vlyn-home-');
+  const estimated = await runMeasurement({
+    file, directory: dir,
+    agents: [createAdapter('fake', { script: { edits: { 'src.txt': 'good\n' }, summary: 'DONE', selfConfidence: 0.5, usage: { model: 'claude-sonnet-5-5', inputTokens: 1_000_000, outputTokens: 1_000_000 } } })],
+    runs: 1, budgetUsd: 20, home: priced, requireSandbox: false,
+  });
+  assert.equal(estimated.reportedUsd, 0);
+  assert.equal(estimated.estimatedUsd, 12);
+  assert.equal(estimated.countedUsd, 12);
+
+  const billed = await tempDir(context, 'vlyn-home-');
+  const reported = await runMeasurement({
+    file, directory: dir,
+    agents: [createAdapter('fake', { script: { edits: { 'src.txt': 'good\n' }, summary: 'DONE', usage: { costUsd: 0.4, inputTokens: 10, outputTokens: 1, model: 'claude-sonnet-5-5' } } })],
+    runs: 1, budgetUsd: 20, home: billed, requireSandbox: false,
+  });
+  assert.equal(reported.reportedUsd, 0.4);
+  assert.equal(reported.estimatedUsd, 0);
+  assert.equal(reported.countedUsd, 0.4);
+
+  const capped = await tempDir(context, 'vlyn-home-');
+  const limited = await runMeasurement({
+    file, directory: dir, agents: [adapterFixing(true)], runs: 5, budgetUsd: 50, maxRuns: 2, home: capped, requireSandbox: false,
+  });
+  assert.equal(limited.executed, 2);
+  assert.equal(limited.stoppedByMaxRuns, true);
+  assert.equal(limited.stoppedByBudget, false);
+  assert.equal(limited.countedUsd, 0);
+});
+
 test('prior counted spend reduces the budget available to a resumed measurement', async (context) => {
   const { dir, file } = await taskFolder(context);
   const home = await tempDir(context, 'vlyn-home-');
-  const summary = await runMeasurement({ file, directory: dir, agents: [adapterFixing(true)], runs: 2, budgetUsd: 5, priorSpendUsd: 4.5, home, requireSandbox: false });
+  const summary = await runMeasurement({ file, directory: dir, agents: [adapterFixing(true)], runs: 2, budgetUsd: 5, priorSpendUsd: 4.5, uncostedRunCostUsd: 1, home, requireSandbox: false });
   assert.equal(summary.executed, 0);
   assert.equal(summary.stoppedByBudget, true);
   assert.equal(summary.spentUsd, 4.5);

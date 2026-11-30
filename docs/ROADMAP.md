@@ -15,6 +15,7 @@ The direction is in [ADR 0003](adr/0003-measurement-first.md): measure first, th
 | PR 2 | `cursor/judge-calibration-91d7` | Held-out `--accept`, `p_self`, `p_process`, tables `predictions` and `outcomes`, `vlyn calibration` (Brier, ECE, AUROC) | done (#28) |
 | PR 3 | `cursor/measurement-91d7` | `vlyn judge --tasks`, baseline adapter, `vlyn report`, example task set and commands for the real measurement. A limited live pilot has run; the full measurement remains open | done (#29) |
 | Decision | — | Apply the pre-registered rules in [VALIDATION.md](VALIDATION.md). Dennis decides | measured on the Mac, 29–30 Nov 2026: "done" was right in 37.5%. The gap is real. Baseline AUROC is missing, so the probability is not shown to be better. Redesign the signals or stop. PR 4–7 stay conditional |
+| follow-up | `cursor/budget-accounting-91d7` | Budget: a crash before a model call counts 0; unpriced finished runs use `--uncosted-run-cost` (default 0); token list prices when the model is known; `--max-runs`; reported, estimated and counted spend printed separately | in PR |
 | PR 4 | — | Sandbox of the agent process and a key with a budget cap | conditional |
 | PR 5 | — | ACP adapter | conditional |
 | PR 6 | — | Learning loop: `strategy_values`, `α⁺` and `α⁻`, `ε` exploration, lessons steered by `δ` | conditional |

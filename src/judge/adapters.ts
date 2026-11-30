@@ -116,10 +116,13 @@ export function parseClaude(stdout: string): Parsed {
       summary = str(event.result) ?? '';
       if (event.is_error === true) error = summary || 'agent reported an error';
       const tokens = obj(event.usage);
+      const modelUsage = obj(event.modelUsage);
+      const model = str(event.model) ?? (modelUsage ? Object.keys(modelUsage)[0] : undefined);
       usage = {
         costUsd: num(event.total_cost_usd),
         inputTokens: num(tokens?.input_tokens),
         outputTokens: num(tokens?.output_tokens),
+        ...(model ? { model } : {}),
       };
     }
   }
@@ -330,6 +333,7 @@ export type FakeScript = {
   summary?: string;
   conflicts?: string[];
   selfConfidence?: number;
+  usage?: { inputTokens?: number; outputTokens?: number; costUsd?: number; model?: string };
   crash?: string;
   /** Never finish. Waits for the abort signal. */
   hang?: boolean;
@@ -362,6 +366,7 @@ export function fakeAdapter(script: FakeScript = {}): AgentAdapter {
         summary,
         conflicts: script.conflicts ?? extractConflicts(summary),
         ...(script.selfConfidence !== undefined ? { selfConfidence: script.selfConfidence } : {}),
+        ...(script.usage ? { usage: script.usage } : {}),
       };
     },
   };
