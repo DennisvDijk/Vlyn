@@ -36,8 +36,8 @@ function parseDuration(text: string | undefined): number | undefined {
 const usage = `Usage: vlyn <judge|calibration|report|tui|auto|resume|runs|actors|lessons|eval|converge|apply|audit|models|code|batch|graph|impact|doctor|plan|run|status> [directory|run-id] [options]
 
   judge        Run an existing coding agent (--agent claude|codex|pi) in a worktree and return a verdict. Exit 0 completed, 1 failed, 2 unverified, 3 refused, 4 error, 5 conflict
-  report       Markdown summary of measured runs (how often "done" was right, Brier/AUROC per predictor, decision rules)
-  calibration  Brier, ECE and AUROC per predictor (p_self, p_process) from judged runs that have a --accept outcome
+  report       (experimental) Markdown summary of measured runs (how often "done" was right, Brier/AUROC per predictor, decision rules)
+  calibration  (experimental) Brier, ECE and AUROC per predictor (p_self, p_process, process_v2) from judged runs that have a --accept outcome
   tui          (frozen) Interactive session: state a goal, review the generated plan, watch agents work
   auto         (frozen) Plan tasks from a goal (--goal TEXT) and run them durably in parallel; no task file needed
   resume       (frozen) Continue an interrupted run by id (survives crashes, closed terminals and reboots)

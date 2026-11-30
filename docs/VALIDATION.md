@@ -2,7 +2,7 @@
 
 Vlyn claims one thing: a probability that a coding agent's "done" is really done, which can be proven right against tests the agent never saw. This page records how that claim is tested, what the first measurement found, and the decision rules that were fixed before looking at the next data.
 
-Status: first measurement done on easy tasks (23 Nov 2026). A partial hard-task run on 29–30 November stopped at 35 of 207. The full rerun on 30 November 2026 finished all 207 runs. "Done" was right in 63.1% of claims. The pre-registered `process_v2` failed. The rule result is redesign the signals or stop.
+Status: first measurement done on easy tasks (23 Nov 2026). A partial hard-task run on 29–30 November stopped at 35 of 207. The full rerun on 30 November 2026 finished all 207 runs. "Done" was right in 63.1% of claims. The pre-registered `process_v2` failed. Dennis then kept the verdict and conflict helper and marked the predictors experimental ([ADR 0004](adr/0004-verdict-helper.md)).
 
 ## First measurement (23 Nov 2026)
 
@@ -170,3 +170,5 @@ Runs: 207, with an accept outcome: 206.
 `process_v2` failed the pre-registered test. Its Brier (0.449) is worse than `self` (0.303), not 0.03 better. AUROC 0.510 is above `self` (0.495) and above `baseline` (0.491). Those two legs do not rescue a failed Brier leg.
 
 Exploratory only, not a test: the old `process` AUROC was 0.290 on 29–30 Nov and 0.335 on this rerun, both below 0.5, so that score may be inversely informative. Using an inverted score would need its own pre-registered test. It is not a result of this run.
+
+The decision taken from this result is [ADR 0004](adr/0004-verdict-helper.md): Vlyn stays a verdict and conflict helper. The predictors remain in the code, marked experimental. PR 4–7 are not pursued.

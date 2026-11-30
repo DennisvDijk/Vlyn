@@ -1,5 +1,7 @@
 import type { JudgeDetails } from './types.ts';
 
+/** Experimental. The probability claim failed its pre-registered tests (ADR 0004). Kept so a journal can be scored again. */
+
 /** The fixed question for `p_self`. It is asked after the run, in its own call, never inside the task prompt. */
 export const selfQuestion = 'Hoe groot is de kans, 0 tot 1, dat een onafhankelijke acceptatietest slaagt?';
 

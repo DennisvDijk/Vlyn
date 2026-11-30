@@ -1,6 +1,6 @@
 # Vlyn documentation
 
-Diátaxis split: how-to guides are tasks, reference is lookup, explanation is why. The handoff for the next session is [STATE.md](STATE.md). The plan is [ROADMAP.md](ROADMAP.md). Vlyn is a measurement instrument for trust in coding agents first; the earlier harness is [frozen](FROZEN.md).
+Diátaxis split: how-to guides are tasks, reference is lookup, explanation is why. The handoff for the next session is [STATE.md](STATE.md). The plan is [ROADMAP.md](ROADMAP.md). Vlyn is a verdict and conflict helper for an agent you already run. The probability experiment is kept and marked experimental ([ADR 0004](adr/0004-verdict-helper.md)). The earlier harness is [frozen](FROZEN.md).
 
 What Vlyn does, and why it is worth it: [WHAT-VLYN-DOES.md](WHAT-VLYN-DOES.md).
 

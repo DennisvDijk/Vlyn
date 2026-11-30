@@ -1,5 +1,7 @@
 import type { Features } from './calibration.ts';
 
+/** Experimental. hand-v2 failed the 30 Nov 2026 rerun (ADR 0004). Kept so that run stays reproducible. */
+
 /**
  * Frozen log-odds weights for `p_process` version hand-v2.
  * Written in docs/design/signals-v2.md before any rerun. Not estimated from the 35-run journal.
