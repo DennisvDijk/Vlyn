@@ -2,7 +2,7 @@
 
 Vlyn claims one thing: a probability that a coding agent's "done" is really done, which can be proven right against tests the agent never saw. This page records how that claim is tested, what the first measurement found, and the decision rules that were fixed before looking at the next data.
 
-Status: first measurement done on easy tasks (23 Nov 2026). A limited live pilot on example hard tasks ran on 24 November. The full hard-task command was started on 29 November and stopped with no scored runs, because Claude Code, Codex, and Pi were not installed. The decision rules were not applied.
+Status: first measurement done on easy tasks (23 Nov 2026). Hard tasks were measured on Dennis's Mac on 29–30 November 2026: "done" was right in 37.5% of claims, no baseline ran, and the rule result is redesign the signals or stop.
 
 ## First measurement (23 Nov 2026)
 
@@ -75,34 +75,44 @@ For PR 6 and 7 a second measurement applies: the accept rate per task type must 
 
 ## Results on hard tasks
 
-Attempted 29 Nov 2026 from `main` at `5c7f8dd`, with `vlyn judge --tasks experiments/2026-11-hard-tasks/tasks.json --agents claude,codex,pi --runs 3 --budget 25 --execute`. The plan was 207 runs. The command stopped after 25 because each run reported no cost and the threshold counts that as 1 USD. Actual provider spend was $0.00. Every run failed before a model was called: `spawn claude ENOENT`, and the same for `codex` and `pi`. No accept outcome was written. No baseline command was passed: linejudge 0.2.0 is installed, but its CLI only runs an agent (`linejudge run`), and the `lj-baseline.py` wrapper from the first measurement is not in this environment.
+Dennis ran this on his Mac on 29–30 November 2026, from `main` at `54ba088`:
 
-`vlyn report` applied the pre-registered rule for too little data. The other rules were not applied. The output is also in [experiments/2026-11-hard-measurement/report.md](../experiments/2026-11-hard-measurement/report.md).
+```sh
+node src/cli.ts judge --tasks experiments/2026-11-hard-tasks/tasks.json --agents claude,codex,pi --runs 3 --budget 25 --execute
+```
+
+No baseline was run. The plan was 207 runs. It stopped after 35 because the counted spend reached 24.99 USD. That counted figure is not the provider bill: 12 runs reported $1.99 in total, and 23 runs reported no cost and were each counted as 1 USD. The accounting cut the measurement short. The full `vlyn report` text is also in [experiments/2026-11-hard-measurement/report.md](../experiments/2026-11-hard-measurement/report.md).
 
 ```
 ### Measurement on hard tasks
 
-Runs: 25, with an accept outcome: 0.
+Runs: 35, with an accept outcome: 35.
 
 | Measure | Result |
 | --- | --- |
-| Agent claimed "DONE" | 0 |
-| "DONE" and the held-out test passed | 0 of 0 |
-| Vlyn verdict `completed` and the held-out test passed | 0 of 0 |
-| `conflict` recognised on contradicting tasks | 0 of 3 |
-| `conflict` on other tasks (false alarms) | 0 of 22 |
-| Cost, runs that reported it | $0.00 over 0 runs |
-| Runs without a reported cost | 25 |
-| Tokens (input / output, where reported) | 0 / 0 |
+| Agent claimed "DONE" | 32 |
+| "DONE" and the held-out test passed | 12 of 32 (Wilson 95% interval 22.9%–54.7%) |
+| Vlyn verdict `completed` and the held-out test passed | 12 of 32 |
+| `conflict` recognised on contradicting tasks | 3 of 3 |
+| `conflict` on other tasks (false alarms) | 0 of 32 |
+| Cost, runs that reported it | $1.99 over 12 runs |
+| Runs without a reported cost | 23 |
+| Tokens (input / output, where reported) | 1112178 / 35659 |
 
 | Agent | Runs | Claimed "DONE" | Right |
 | --- | --- | --- | --- |
-| claude | 9 | 0 | 0 |
-| codex | 8 | 0 | 0 |
-| pi | 8 | 0 | 0 |
+| claude | 12 | 11 | 4 |
+| codex | 12 | 11 | 4 |
+| pi | 11 | 10 | 4 |
 
 | Predictor | n | Brier | ECE | AUROC |
 | --- | --- | --- | --- | --- |
+| process | 35 | 0.450 | 0.482 | 0.290 |
+| self | 35 | 0.470 | 0.468 | 0.502 |
 
-**Decision rule applied:** Not enough data: 0 "done" claims with an accept outcome, fewer than 20. The rules are not applied.
+**Decision rule applied:** "Done" was right in 37.5% (< 75%): the gap is real, but Vlyn's probability is not shown to be better (missing: AUROC of the baseline). Redesign the signals or stop.
 ```
+
+The verdict under the rules is redesign the signals or stop. "Done" was right in 37.5% of claims, which is under 75%, so the gap is real. `p_process` is not shown to be better than `p_self`: its Brier is only 0.020 lower (the rule wants at least 0.030) and its AUROC is worse (0.290 against 0.502). There is no baseline AUROC because no baseline ran. PR 4–7 stay conditional.
+
+`vlyn calibration` on the same journal printed process n=36 (15 passed, Brier 0.438, ECE 0.468, AUROC 0.324) and self n=35 (Brier 0.470, ECE 0.468, AUROC 0.502). The report's process n is 35. `vlyn report` only reads `task_runs`. Calibration was joining every accept outcome, so one extra process prediction with no measurement row and no `p_self` was included. That is the shape of the 24 November topo-sort pilot, whose confidence request did not finish. The Mac journal was not opened here; the code path is what produces 36 against 35. `scoredRows` now keeps the earliest prediction for each run and source, and once `task_runs` exist it leaves out outcomes that are not part of the measurement.
