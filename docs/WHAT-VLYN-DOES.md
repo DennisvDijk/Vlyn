@@ -1,8 +1,10 @@
 # What Vlyn does
 
-One question: **how much should you trust your coding agent's "done"?**
+Vlyn runs an agent you already use and returns a verdict you can check: `completed`, `unverified`, `conflict`, or `failed`. It also flags test-gaming in the diff.
 
-An agent says it is finished. Usually it is. Sometimes the tests were quietly weakened, the work is half there, or the task itself was contradictory. Vlyn does not write code. It stands next to the agent you already use, and answers that question with evidence you can check afterwards.
+An agent says it is finished. Sometimes the tests were quietly weakened, the work is half there, or the task itself contradicts a test. Vlyn does not write the product code. It stands next to the agent and records what the worktree shows.
+
+A probability that "done" is really done was the earlier product claim. It failed its pre-registered tests ([ADR 0004](adr/0004-verdict-helper.md)). The commands that compute it are still here and are experimental.
 
 ## The idea in four steps
 
@@ -21,7 +23,7 @@ An agent says it is finished. Usually it is. Sometimes the tests were quietly we
 3. **A promise on paper.** Vlyn writes down a probability that the work is really correct, from the agent's own confidence (`p_self`) and from Vlyn's process signals (`p_process`). Both are stored, and chained into a tamper-evident audit log, before the answer is known.
 4. **Judged by something the agent never saw.** A held-out acceptance test is copied in only after the predictions are written. Only pass or fail is kept. Its output never reaches the agent, the diff or the journal.
 
-The last two steps are what make it a measuring instrument and not another opinion: a probability that is written down first and scored later can be right or wrong, and `vlyn calibration` shows which (Brier, ECE, AUROC).
+Steps 3 and 4 are the probability experiment. They remain so a past run can be scored again. They are not the product ([ADR 0004](adr/0004-verdict-helper.md)).
 
 ## What it looks like
 

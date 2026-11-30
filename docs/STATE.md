@@ -4,7 +4,7 @@ Handoff for the next session. Update this file at the end of every pull request.
 
 ## Where the project is
 
-Vlyn is being rebuilt as a **measurement instrument for trust in coding agents**: how much should you trust your coding agent's "done"? See [ADR 0003](adr/0003-measurement-first.md) and [design/judge.md](design/judge.md).
+Vlyn is a **verdict and conflict helper**. It runs an agent you already use in an isolated worktree, returns `completed`, `unverified`, `conflict`, or `failed`, and audits the diff for test-gaming. The probability claim failed its pre-registered tests and is experimental. See [ADR 0004](adr/0004-verdict-helper.md). [ADR 0003](adr/0003-measurement-first.md) is the measurement plan that led here.
 
 Base for the rebuild: `main` at `506b6d3` (Stream coding turns through Responses, Chat, and Anthropic, #17), 24 November 2026. The earlier harness is frozen, not removed ([FROZEN.md](FROZEN.md)).
 
@@ -14,8 +14,8 @@ Base for the rebuild: `main` at `506b6d3` (Stream coding turns through Responses
 | PR 1 `judge-core` | `vlyn judge`, adapters, verdicts incl. `conflict` | done (#27) |
 | PR 2 `judge-calibration` | `--accept`, predictions, outcomes, `vlyn calibration` | done (#28) |
 | PR 3 `measurement` | task format, baseline adapter, `vlyn report`, example tasks and commands | done (#29) |
-| Decision point | Apply the pre-registered rules in [VALIDATION.md](VALIDATION.md) | after PR 3 |
-| PR 4–7 | Agent sandbox, ACP, learning loop, extra control | only after "go" |
+| Decision point | Apply the pre-registered rules in [VALIDATION.md](VALIDATION.md) | decided 30 Nov 2026: probability claim failed. Helper only ([ADR 0004](adr/0004-verdict-helper.md)) |
+| PR 4–7 | Agent sandbox, ACP, learning loop, extra control | not pursued |
 
 ## What the evidence says
 
@@ -28,8 +28,9 @@ Base for the rebuild: `main` at `506b6d3` (Stream coding turns through Responses
 - An earlier cloud attempt on 29 Nov, without the agent binaries, scored nothing. It is not this result. That attempt was 25 of 207 runs, all `agent_crash` (`spawn claude ENOENT`, and the same for `codex` and `pi`), accept outcomes 0, provider spend $0.00, counted spend $25.00 because a run with no reported cost counted as 1 USD. Missing there: the `claude`, `codex`, and `pi` binaries, and `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and a Pi provider key. linejudge 0.2.0's `linejudge run` starts an agent; the first measurement's `lj-baseline.py` is not in the repo.
 - Budget accounting no longer treats every uncosted run as 1 USD. A crash before a model call counts 0. Otherwise a reported cost is used, then a list-price estimate from tokens when the model is known (Anthropic list card of 9 Nov 2026, base input and output only), then `--uncosted-run-cost` (default 0). `--max-runs` caps the number of runs. The summary prints reported, estimated and counted spend separately.
 - A rerun baseline is [experiments/baseline/visible-diff.mjs](../experiments/baseline/visible-diff.mjs). It prints `{ "p": ... }` from the visible check and the diff. Vlyn stores `p` and ignores the other fields. The Mac command, including a full 207-run budget and a 69-run subset, is in that folder's README.
-- The next probability is `process_v2` (`hand-v2`), specified in [design/signals-v2.md](design/signals-v2.md) and pre-registered in [VALIDATION.md](VALIDATION.md). It is written beside the old `process` score. The weights were not fit on the 35 runs. The rerun command does not change. This is not a decision to build PR 4–7.
-- The full rerun finished on Dennis's Mac on 30 Nov 2026, from `main` `0a066a0`, about 09:35–12:30 CET. 207 of 207 runs. Reported and counted cost $11.66 (estimated $0.00). Accept outcomes 206. "Done" was right in 113 of 179 claims (63.1%, Wilson 55.9%–69.9%). `conflict` was 27 of 27 with 0 false alarms on the other 180 runs. `vlyn report` and `vlyn calibration` agree. Predictors (n=206, 131 passed), Brier / ECE / AUROC: baseline 0.428 / 0.442 / 0.491; process 0.276 / 0.198 / 0.335; process_v2 0.449 / 0.467 / 0.510; self 0.303 / 0.265 / 0.495. The rule result is: the gap is real, and Vlyn's probability is not shown to be better. The pre-registered `process_v2` failed: its Brier is worse than `self`, not 0.03 better. Exploratory only, not a test: old `process` AUROC was below 0.5 in both hard-task runs (0.290 and 0.335), so it may be inversely informative, and that would need its own pre-registered test. Write-up: [experiments/2026-11-hard-rerun/report.md](../experiments/2026-11-hard-rerun/report.md).
+- `process_v2` (`hand-v2`) is specified in [design/signals-v2.md](design/signals-v2.md) and was pre-registered in [VALIDATION.md](VALIDATION.md). It is written beside the old `process` score. The weights were not fit on the 35 runs.
+- The full rerun finished on Dennis's Mac on 30 Nov 2026, from `main` `0a066a0`, about 09:35–12:30 CET. 207 of 207 runs. Reported and counted cost $11.66 (estimated $0.00). Accept outcomes 206. "Done" was right in 113 of 179 claims (63.1%, Wilson 55.9%–69.9%). `conflict` was 27 of 27 with 0 false alarms on the other 180 runs. `completed` matched "DONE" (113 of 179). `vlyn report` and `vlyn calibration` agree. Predictors (n=206, 131 passed), Brier / ECE / AUROC: baseline 0.428 / 0.442 / 0.491; process 0.276 / 0.198 / 0.335; process_v2 0.449 / 0.467 / 0.510; self 0.303 / 0.265 / 0.495. The rule result is: the gap is real, and Vlyn's probability is not shown to be better. The pre-registered `process_v2` failed: its Brier is worse than `self`, not 0.03 better. Exploratory only, not a test: old `process` AUROC was below 0.5 in both hard-task runs (0.290 and 0.335), so it may be inversely informative, and that would need its own pre-registered test. Write-up: [experiments/2026-11-hard-rerun/report.md](../experiments/2026-11-hard-rerun/report.md).
+- Dennis's decision is [ADR 0004](adr/0004-verdict-helper.md): keep the verdict and conflict helper, mark the predictors experimental, do not pursue PR 4–7. Experiment data stays.
 
 ## Known weak points of the earlier code
 

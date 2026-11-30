@@ -1,6 +1,6 @@
 # Design: vlyn judge
 
-Status: design. PR 1 builds the core, PR 2 the predictions and outcomes, PR 3 the measurement. Whether anything after PR 3 is built depends on the measurement on hard tasks ([VALIDATION.md](../VALIDATION.md), [ADR 0003](../adr/0003-measurement-first.md)).
+Status: the verdict, conflict check, and tamper audit are the product ([ADR 0004](../adr/0004-verdict-helper.md), 30 Nov 2026). The probability described below is experimental. It failed its pre-registered tests and is kept so the experiment can be rerun. PR 4–7 are not pursued.
 
 ## Goal and non-goals
 

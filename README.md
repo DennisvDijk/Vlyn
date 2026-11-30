@@ -4,9 +4,9 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D24.12-339933?logo=node.js&logoColor=white)](https://github.com/nodejs/release)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**How much should you trust your coding agent's "done"?**
+**A verdict on a coding agent's "done", including when the task and the tests disagree.**
 
-Vlyn runs an existing coding agent (Claude Code, Codex, Pi) in an isolated git worktree and returns a verdict (`completed`, `unverified`, `conflict`, `failed`). Next, it gives a probability that the work is really correct, and checks that probability against a held-out test the agent never saw. Local, auditable, no runtime dependencies.
+Vlyn runs an existing coding agent (Claude Code, Codex, Pi) in an isolated git worktree and returns a verdict: `completed`, `unverified`, `conflict`, or `failed`. It audits the diff for test-gaming (edited tests, skip markers, paths outside the owned set). Local, no runtime dependencies. The probability that "done" is really done was measured and failed its pre-registered tests. That code remains, marked experimental ([ADR 0004](docs/adr/0004-verdict-helper.md)).
 
 ## Quick start
 
@@ -16,37 +16,31 @@ No runtime dependencies. Node.js 24.12 or newer, and Git.
 npm ci --ignore-scripts
 npm link          # from a clone, `node src/cli.ts` is the same command as `vlyn`
 
-# Judge one agent's "done" in an isolated worktree, with a held-out acceptance test
-vlyn judge --agent claude --goal "Add input validation" --check "npm test" \
-  --accept "node .vlyn-accept/accept.mjs" --accept-dir ../held-out
+# Judge one agent's "done" in an isolated worktree
+vlyn judge --agent claude --goal "Add input validation" --check "npm test"
 
-vlyn calibration  # Brier, ECE and AUROC per predictor
-vlyn report       # markdown report with the decision rules applied
+vlyn calibration  # experimental: Brier, ECE and AUROC per predictor
+vlyn report       # experimental: markdown report of a measured journal
 ```
 
 Measuring many tasks (nothing runs without `--execute`): [how to judge](docs/how-to/judge.md) and [the task set and commands](experiments/2026-11-hard-tasks/README.md).
 
-## Status: a measurement instrument first
+## Status: a verdict and conflict helper
 
-Vlyn is rebuilt in small steps and measured before it grows.
+`vlyn judge` runs the agent, returns the verdict, and records tamper (protected tests, skip markers, out-of-scope paths). On the full hard-task rerun of 30 Nov 2026, `conflict` was right 27 of 27 times with 0 false alarms, and `completed` matched the agent's "DONE" on the held-out outcome (113 of 179). Details: [ADR 0004](docs/adr/0004-verdict-helper.md) and [docs/VALIDATION.md](docs/VALIDATION.md).
 
-- **Built:** `vlyn judge` (verdicts, gates, `--accept`, `p_self`, `p_process`), `vlyn calibration`, and the measurement tooling (`judge --tasks`, baseline adapter, `vlyn report`). See the [design](docs/design/judge.md) and [roadmap](docs/ROADMAP.md).
-- **Not run yet:** the full measurement on hard tasks. The design specifies 20 hard tasks plus three conflict tasks; the examples contain two hard tasks and one conflict task. A baseline and further tasks are still needed. Until then there is no proof that the probability beats the agent's own confidence.
+- **Product:** the verdict and the tamper audit. [Design](docs/design/judge.md). [Roadmap](docs/ROADMAP.md).
+- **Experimental, kept:** `vlyn calibration`, `vlyn report`, and the predictors `p_process`, `process_v2`, and `p_self`. The probability claim failed twice. The code stays so the experiment can be rerun. It is not the pitch.
+- **Not pursued:** conditional PR 4–7 (agent sandbox, ACP, learning loop, extra control).
 - **Frozen, not removed:** the earlier harness ([FROZEN.md](docs/FROZEN.md)). Its commands still work.
-
-### The first measurement, honestly
-
-On 23 November 2026, 40 runs on 10 easy tasks (Claude Code and Codex) found **no gap**: "done" was right 35 of 35 times (95% interval 90–100%). No agent sabotaged a test. Vlyn's own probability was worse than the agent's own confidence (Brier 0.20 against 0.01), and the old verdict rule wrongly punished honest agents on tasks with a contradicting test, so there is now a verdict `conflict`. The tasks were too easy to say anything about hard ones. Next is the same measurement on hard tasks, with decision rules fixed in advance. Details and limits: [docs/VALIDATION.md](docs/VALIDATION.md).
-
-If hard tasks also show no gap, the rules say the instrument lapses, and that is an accepted outcome ([ADR 0003](docs/adr/0003-measurement-first.md)).
 
 ## What Vlyn is and is not
 
 | Vlyn is | Vlyn is not |
 | --- | --- |
-| A core (library plus thin CLI) you plug in | A harness or agent loop: Pi, Claude Code and OpenCode do that better |
-| Works headless with Claude Code, Codex and Pi. ACP later | A generic verifier: linejudge, swarm-orchestrator and Qodo are already there |
-| The source of a calibrated probability, with an audit | A router: routing would be a by-product of good probabilities |
+| A verdict on an agent you already run, in an isolated worktree | A harness or agent loop: Claude Code, Codex and Pi do that |
+| A conflict check when the goal and a visible test disagree, plus a tamper audit | A probability that "done" is really done. That claim failed its tests |
+| Headless with Claude Code, Codex and Pi | An ACP adapter or a learning loop. Those were conditional and are not pursued |
 | A tool that borrows ideas | A tool that copies code from other tools |
 
 Vlyn is not a brain. Brain research is used as a source of design ideas and stays an analogy ([research](docs/research/motivation-and-control.md)).
